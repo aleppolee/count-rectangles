@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>數長方形</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">數長方形</a>
+    <div class="top-actions">
+      <button id="soundBtn" class="icon-btn" title="音效">🔊</button>
+      <button id="rulesBtn" class="icon-btn" title="遊戲規則">？</button>
+    </div>
+  </header>
+
+  <!-- 首頁 -->
+  <section id="home" class="screen">
+    <div class="card home-card">
+      <div class="eyebrow">魔鬼的計謀 3 · 粉絲練習版</div>
+      <h1>數長方形</h1>
+      <p class="muted">數出格子總和符合目標的長方形有幾個</p>
+      <label class="field"><span>你的名字</span>
+        <input id="nameInput" maxlength="12" placeholder="遊戲中顯示的名字" autocomplete="nickname" />
+      </label>
+      <button id="createBtn" class="btn primary">建立房間</button>
+      <div class="join-row">
+        <input id="codeInput" maxlength="4" placeholder="房間代碼" autocomplete="off" />
+        <button id="joinBtn" class="btn">加入</button>
+      </div>
+      <div class="divider"></div>
+      <button id="soloBtn" class="btn">👤 單人模式</button>
+      <button class="btn ghost rules-open">📖 遊戲規則</button>
+    </div>
+  </section>
+
+  <!-- 大廳 -->
+  <section id="lobby" class="screen hidden">
+    <div class="card lobby-card">
+      <div class="lobby-head">
+        <div>
+          <div class="muted small">房間代碼</div>
+          <div id="lobbyCode" class="room-code">----</div>
+        </div>
+        <div class="row-gap">
+          <button id="copyLinkBtn" class="btn small">複製邀請連結</button>
+          <button class="btn small ghost leaveBtn">離開</button>
+        </div>
+      </div>
+      <h2>玩家 <span id="playerCount" class="muted"></span></h2>
+      <ul id="lobbyPlayers" class="players"></ul>
+      <h2>房間設定</h2>
+      <div class="settings">
+        <label>題型
+          <select id="setMode">
+            <option value="mixed">全部題型（十字、分數、負數⋯）</option>
+            <option value="classic">簡單九格（3×3）</option>
+          </select>
+        </label>
+        <label>幾分獲勝
+          <select id="setWin">
+            <option value="1">1 分</option><option value="2">2 分</option><option value="3">3 分</option><option value="5">5 分</option>
+          </select>
+        </label>
+        <label>每題時間
+          <select id="setTime">
+            <option value="60">1 分鐘</option><option value="120">2 分鐘</option><option value="180">3 分鐘</option><option value="300">5 分鐘</option><option value="600">10 分鐘</option>
+          </select>
+        </label>
+      </div>
+      <button id="startBtn" class="btn primary">開始遊戲</button>
+      <p id="waitHost" class="muted center">等待房主開始遊戲⋯</p>
+    </div>
+  </section>
+
+  <!-- 遊戲（多人與單人共用） -->
+  <section id="game" class="screen hidden">
+    <div class="game-top">
+      <div id="gameLeft" class="game-left"></div>
+      <div id="clock" class="clock">0:00</div>
+      <div class="game-right">
+        <span id="chances" class="chances"></span>
+        <button id="skipBtn" class="btn small ghost">跳過</button>
+        <button id="quitBtn" class="btn small ghost">離開</button>
+      </div>
+    </div>
+    <div id="buzzBar" class="buzzbar hidden"><div></div></div>
+
+    <div class="game-layout">
+      <div class="stage">
+        <div class="target">
+          <div class="target-label">目標</div>
+          <div id="targetText" class="target-text"></div>
+          <div id="typeTag" class="type-tag"></div>
+        </div>
+        <div id="board" class="board"></div>
+        <div class="mark-row">
+          <span id="markCount" class="muted small">已標記 0 個</span>
+          <button id="undoBtn" class="btn tiny ghost">↶ 復原</button>
+          <button id="clearBtn" class="btn tiny ghost">⌫ 全部清除</button>
+        </div>
+        <div id="selInfo" class="sel-info"></div>
+        <div id="feedback" class="feedback"></div>
+        <div id="controls" class="controls"></div>
+      </div>
+
+      <aside id="side" class="side">
+        <div class="card pad multi-only">
+          <h2>分數 <span id="winTag" class="muted small"></span></h2>
+          <ul id="scores" class="players"></ul>
+        </div>
+        <div id="revealCard" class="card pad hidden">
+          <h2>解答 <span id="revealCount" class="muted"></span></h2>
+          <p class="muted small">點一下可以在板子上看到那個長方形</p>
+          <button id="playAllBtn" class="btn tiny">▶ 逐一播放</button>
+          <div id="rectDesc" class="rect-desc"></div>
+          <div id="rectList" class="chips"></div>
+        </div>
+        <div class="card pad multi-only">
+          <h2>紀錄</h2>
+          <ul id="log" class="log"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 數字鍵盤 -->
+  <div id="padModal" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-head"><b>輸入答案</b><span id="padTimer" class="muted"></span></div>
+      <div id="padDisplay" class="pad-display placeholder">個數</div>
+      <div class="keypad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="del" aria-label="刪除一個數字">⌫</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="0">0</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="ok" class="ok">送出</button>
+      </div>
+      <button id="padClose" class="btn tiny ghost pad-close">取消</button>
+    </div>
+  </div>
+
+  <!-- 規則 -->
+  <div id="rulesModal" class="modal hidden">
+    <div class="sheet rules">
+      <div class="sheet-head"><b>遊戲規則</b><button class="icon-btn rules-close">✕</button></div>
+      <ol>
+        <li>題目開始後，會公開板子和<b>目標</b>。板子大小、形狀每題都不一樣：有十字、之字形、外框、全部同一個數字，也可能出現負數、三位數或分數。空白格算 0；<b>沒有格子的空缺不能跨過</b>。</li>
+        <li>數出「格子裡數字總和」符合目標的長方形有幾個。目標可能是「7」（剛好等於）、「8 以上」或「5 以下」。<b>單一格也算</b>，長方形可以包含空格，彼此重疊也分開算。</li>
+        <li>在板子上拖曳可以<b>標記</b>數過的長方形，會自動幫你算總和，符合目標的會變綠色打勾（只有你看得到）。</li>
+        <li><b>多人</b>：按「搶答」後 10 秒內輸入答案。答案會公開；答錯的人這一題不能再答，所有人都答錯就公布答案。先拿到設定分數的人獲勝。</li>
+        <li><b>單人</b>：最快答對 5 題。答錯一次加 30 秒，同一題錯 3 次就失敗。</li>
+      </ol>
+      <div class="example">
+        <div class="mini-board"><span>7</span><span></span><span>2</span><span></span><span>5</span><span></span><span>3</span><span></span><span>4</span></div>
+        <div>目標 <b>7</b> → 答案 <b>5 個</b><br /><span class="muted small">「7」本身、7 和右邊空格、7 和下面空格、右上 2×2（2+5）、最下面一整排（3+4）</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="connBanner" class="conn hidden">連線中斷，正在重新連線⋯</div>
+
+  <script src="puzzle.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
