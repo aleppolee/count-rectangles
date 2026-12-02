@@ -653,7 +653,14 @@
       bar.classList.add('hidden');
     }
     if (!Pad.isOpen() || mode === 'solo') $('#padTimer').textContent = '';
+    // 時間已經到了但伺服器還沒公布 → 送 tick 提醒伺服器（伺服器是無狀態的，可能沒有機器在計時）
+    const overdue = S.phase === 'playing' && (left < -500 || (r.buzz && r.buzz.endsAt - t < -500));
+    if (overdue && socket && Date.now() - lastTickSent > 1500) {
+      lastTickSent = Date.now();
+      socket.emit('tick');
+    }
   }
+  let lastTickSent = 0;
   setInterval(tick, 100);
 
   document.addEventListener('keydown', e => {
