@@ -314,6 +314,7 @@
   const me = () => S && S.players.find(p => p.id === pid);
   const isHost = () => S && S.hostId === pid;
 
+  let earlyState = null; // joined 之前先到的 state
   function ensureSocket() {
     if (socket) return socket;
     if (typeof io !== 'function') { toast('連不到遊戲伺服器，可以先玩單人模式'); return null; }
@@ -332,6 +333,9 @@
       mode = 'multi';
       sessionStorage.setItem('cr_room', code);
       history.replaceState(null, '', `/?room=${code}`);
+      // 保險：如果 state 比 joined 先到，補上那一份，不要讓畫面停在空白
+      if (earlyState && earlyState.code === code) applyState(earlyState);
+      earlyState = null;
     });
     socket.on('errorMsg', msg => {
       if (pendingAutoJoin) {
@@ -344,13 +348,16 @@
       toast(msg);
     });
     socket.on('state', st => {
-      if (mode !== 'multi') return;
+      if (mode !== 'multi') { earlyState = st; return; }
+      applyState(st);
+    });
+    function applyState(st) {
       prev = S;
       S = st;
       clockOffset = st.serverNow - Date.now();
       playSounds();
       renderMulti();
-    });
+    }
     return socket;
   }
   if (sessionStorage.getItem('cr_room')) ensureSocket();

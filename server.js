@@ -287,7 +287,7 @@ function advance(room, now) {
 // ---------------------------------------------------------------------------
 
 /** 對房間做一個動作：上鎖 → 讀取 → 先處理到期 → fn → 存回 → 廣播 */
-async function act(code, fn) {
+async function act(code, fn, { broadcast = true } = {}) {
   const result = await store.update(code, room => {
     if (!room) return { missing: true };
     const now = Date.now();
@@ -298,7 +298,7 @@ async function act(code, fn) {
     res.room = room;
     return res;
   });
-  if (result.room && result.changed) {
+  if (broadcast && result.room && result.changed) {
     io.to(code).emit('state', publicState(result.room));
     schedule(result.room);
   }
@@ -352,7 +352,6 @@ io.on('connection', socket => {
         do target = newCode();
         while (!(await store.create(blankRoom(target))));
       }
-      await socket.join(target); // 先進 Socket.IO 房間，才收得到接下來的廣播
       const res = await act(target, room => {
         let p = player(room, pid);
         if (!p) {
@@ -367,14 +366,17 @@ io.on('connection', socket => {
         if (!room.hostId) room.hostId = p.id;
         ensureHost(room);
         return { changed: true };
-      });
-      if (res.missing || res.err) {
-        socket.leave(target);
-        return fail(res.missing ? '找不到這個房間代碼' : res.err);
-      }
+      }, { broadcast: false });
+      if (res.missing || res.err) return fail(res.missing ? '找不到這個房間代碼' : res.err);
       ctx.code = target;
       ctx.pid = pid;
+      // 順序很重要：先告訴這位玩家「你已加入」，再讓他進廣播群組、再廣播房間狀態。
+      // 前端收到 joined 才會進入多人模式；如果先進群組，別人剛好在這時加入，
+      // 他就會先收到 state、後收到 joined，第一份 state 被前端丟掉，畫面卡住。
       socket.emit('joined', { code: target, playerId: pid, instance: INSTANCE });
+      await socket.join(target);
+      io.to(target).emit('state', publicState(res.room));
+      schedule(res.room);
     } finally {
       ctx.busy = false;
     }

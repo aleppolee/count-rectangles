@@ -16,13 +16,18 @@ function startServer(port) {
   const p = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env, stdio: 'ignore' });
   return p;
 }
+const clients = [];
 function client(url) {
   const s = connect(url, { forceNew: true, transports: ['websocket'] });
+  clients.push(s);
   s.states = [];
   s.errors = [];
   s.on('state', st => s.states.push(st));
   s.on('errorMsg', m => s.errors.push(m));
   s.last = () => s.states[s.states.length - 1];
+  s.order = [];
+  s.on('joined', () => s.order.push('joined'));
+  s.on('state', () => s.order.push('state'));
   return s;
 }
 
@@ -48,6 +53,7 @@ test('兩台伺服器共用 Redis：跨機器加入、廣播、搶答只有一�
     assert.deepStrictEqual(b.errors, [], '另一台機器也找得到這個房間');
     assert.notStrictEqual(b.last().instance, aInst, '確實在不同機器');
     assert.strictEqual(a.last().players.length, 3, 'Alice 那台也看到另外兩人（跨機器廣播）');
+    for (const s of [a, b, c]) assert.deepStrictEqual(s.order.slice(0, 2), ['joined', 'state'], 'joined 要比 state 先送');
 
     a.emit('settings', { roundSeconds: 30 });
     a.emit('start');
@@ -82,6 +88,7 @@ test('兩台伺服器共用 Redis：跨機器加入、廣播、搶答只有一�
 
     [a, b2, c].forEach(s => s.disconnect());
   } finally {
+    clients.forEach(s => s.disconnect()); // 測試失敗時也要關掉連線，否則程式不會結束
     s1.kill();
     s2.kill();
   }

@@ -9,13 +9,20 @@ const { server, rooms } = require('../server');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function client(url) {
   const s = connect(url, { forceNew: true, transports: ['websocket'] });
+  clients.push(s);
   s.states = [];
   s.errors = [];
   s.on('state', st => s.states.push(st));
   s.on('errorMsg', m => s.errors.push(m));
   s.last = () => s.states[s.states.length - 1];
+  s.order = [];
+  s.on('joined', () => s.order.push('joined'));
+  s.on('state', () => s.order.push('state'));
   return s;
 }
+
+const clients = [];
+test.after(() => { clients.forEach(s => s.disconnect()); server.close(); }); // 失敗時也能結束
 
 test('多人流程（參考站規則）', async () => {
   await new Promise(r => (server.listening ? r() : server.once('listening', r)));
@@ -31,6 +38,8 @@ test('多人流程（參考站規則）', async () => {
   c.emit('join', { code, name: 'Cara', playerId: 'pc' });
   await wait(150);
   assert.strictEqual(a.last().players.length, 3);
+  // 前端收到 joined 才進入多人模式，所以 joined 一定要比第一份 state 先到
+  for (const s of [a, b, c]) assert.deepStrictEqual(s.order.slice(0, 2), ['joined', 'state'], 'joined 要比 state 先送');
   assert.notStrictEqual(a.last().players[0].color, a.last().players[1].color, '每人不同顏色');
 
   a.emit('settings', { winScore: 2 });
