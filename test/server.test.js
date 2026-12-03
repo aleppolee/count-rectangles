@@ -101,6 +101,23 @@ test('多人流程（參考站規則）', async () => {
   assert.deepStrictEqual(d.errors, ['找不到這個房間代碼']);
 
   [a, b2, c, d].forEach(s => s.disconnect());
-  server.close();
-  setTimeout(() => process.exit(0), 50).unref();
+});
+
+test('一間房最多 15 人，每人顏色都不同，第 16 人進不去', async () => {
+  await new Promise(r => (server.listening ? r() : server.once('listening', r)));
+  const url = `http://localhost:${server.address().port}`;
+  const host = client(url);
+  host.emit('join', { create: true, name: 'P0', playerId: 'm0' });
+  await wait(200);
+  const code = host.last().code;
+  for (let i = 1; i < 15; i++) client(url).emit('join', { code, name: `P${i}`, playerId: `m${i}` });
+  await wait(600);
+  const st = host.last();
+  assert.strictEqual(st.players.length, 15);
+  assert.strictEqual(st.maxPlayers, 15);
+  assert.strictEqual(new Set(st.players.map(p => p.color)).size, 15, '15 個人 15 種顏色');
+  const extra = client(url);
+  extra.emit('join', { code, name: 'P15', playerId: 'm15' });
+  await wait(200);
+  assert.deepStrictEqual(extra.errors, ['房間已滿（最多 15 人）']);
 });

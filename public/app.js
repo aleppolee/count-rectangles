@@ -424,7 +424,8 @@
       Pad.close();
       boardKey = ''; controlsKey = '';
       $('#lobbyCode').textContent = S.code;
-      $('#playerCount').textContent = `${S.players.length} / 8`;
+      $('#playerCount').textContent = `${S.players.length} / ${S.maxPlayers || 15}`;
+      $('#lobbyPlayers').classList.toggle('compact', S.players.length > 8);
       $('#lobbyPlayers').innerHTML = S.players.map(p => `<li class="${p.connected ? '' : 'off'}">${playerRow(p)}</li>`).join('');
       for (const [key, sel] of Object.entries(settingEls)) {
         $(sel).value = String(S.settings[key]);
@@ -456,6 +457,7 @@
     Board.setEnabled(true);
 
     const out = new Set(r.out);
+    $('#scores').classList.toggle('compact', S.players.length > 8); // 人多時排緊一點
     $('#scores').innerHTML = [...S.players].sort((a, b) => b.score - a.score).map(p => {
       const extra = (r.buzz && r.buzz.playerId === p.id ? '<span class="badge buzz">作答中</span>' : '') +
         (S.phase === 'playing' && out.has(p.id) ? '<span class="badge out">答錯</span>' : '');

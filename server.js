@@ -21,7 +21,7 @@ const REDIS_URL = process.env.REDIS_URL || process.env.KV_URL || '';
 const INSTANCE = Math.random().toString(36).slice(2, 8); // 觀察 Vercel 是否把玩家分到不同機器
 const BOOTED = Date.now();
 const BUZZ_SECONDS = 10;
-const MAX_PLAYERS = 8;
+const MAX_PLAYERS = 15;
 const ROOM_TTL_SEC = 60 * 60;          // Redis：房間 1 小時沒有任何動作就自動刪除
 const ROOM_IDLE_MS = 10 * 60 * 1000;   // 記憶體：沒人在線 10 分鐘就刪除
 
@@ -147,7 +147,11 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const cleanName = s => String(s || '').trim().slice(0, 12) || '玩家';
-const COLORS = ['#ef5350', '#ffa726', '#29b6f6', '#66bb6a', '#ab47bc', '#ffee58', '#ec407a', '#26a69a'];
+// 每位玩家一個顏色（最多 15 人，所以準備 15 個彼此分得開的顏色）
+const COLORS = [
+  '#ef5350', '#ffa726', '#29b6f6', '#66bb6a', '#ab47bc', '#ffee58', '#ec407a', '#26a69a',
+  '#8d6e63', '#5c6bc0', '#d4e157', '#ff7043', '#78909c', '#9ccc65', '#f48fb1',
+];
 const player = (room, id) => room.players.find(p => p.id === id);
 const online = p => p.socks.length > 0;
 
@@ -180,6 +184,7 @@ function publicState(room) {
     phase: room.phase,
     settings: room.settings,
     roundNo: room.roundNo,
+    maxPlayers: MAX_PLAYERS,
     serverNow: Date.now(),
     instance: INSTANCE,
     players: room.players.map(p => ({ id: p.id, name: p.name, score: p.score, connected: online(p), color: p.color })),
